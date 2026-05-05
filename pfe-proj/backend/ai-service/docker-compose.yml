@@ -1,0 +1,15 @@
+services:
+  tij-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - TIJ_AUTH_URL=${TIJ_AUTH_URL:-http://host.docker.internal:8080}
+      - GEMINI_PRO_API_KEY=${GEMINI_PRO_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-1.5-flash}
+      - PORT=8000
+    restart: unless-stopped
