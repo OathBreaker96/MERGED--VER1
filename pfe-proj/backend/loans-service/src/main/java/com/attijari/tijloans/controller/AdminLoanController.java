@@ -106,7 +106,7 @@ public class AdminLoanController {
                 return ResponseEntity.status(403).build();
             }
         }
-        List<LoanDocument> docs = docRepo.findByLoanApplicationIdOrderByUploadedAtDesc(id);
+        List<LoanDocument> docs = docRepo.findByLoanApplication_IdOrderByUploadedAtDesc(id);
         return ResponseEntity.ok(docs.stream().map(this::toDocDto).toList());
     }
 
@@ -119,7 +119,7 @@ public class AdminLoanController {
             @PathVariable Long id,
             @PathVariable Long docId) {
         LoanDocument doc = docRepo.findById(docId).orElse(null);
-        if (doc == null || !doc.getLoanApplicationId().equals(id))
+        if (doc == null || !doc.getLoanApplication().getId().equals(id))
             return ResponseEntity.notFound().build();
         String ct = doc.getContentType() != null ? doc.getContentType() : "application/octet-stream";
         return ResponseEntity.ok()
@@ -135,7 +135,7 @@ public class AdminLoanController {
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'CHEF_AGENCE', 'CHARGE')")
     public ResponseEntity<?> deleteDocument(@PathVariable Long id, @PathVariable Long docId) {
         LoanDocument doc = docRepo.findById(docId).orElse(null);
-        if (doc == null || !doc.getLoanApplicationId().equals(id))
+        if (doc == null || !doc.getLoanApplication().getId().equals(id))
             return ResponseEntity.notFound().build();
         docRepo.delete(doc);
         return ResponseEntity.noContent().build();
@@ -247,7 +247,7 @@ public class AdminLoanController {
     private LoanApplicationDto toDto(LoanApplication a) {
         String userName = userRefRepository.findById(a.getUserId())
                 .map(u -> u.getFullName()).orElse(null);
-        int docCount = docRepo.findByLoanApplicationIdOrderByUploadedAtDesc(a.getId()).size();
+        int docCount = docRepo.findByLoanApplication_IdOrderByUploadedAtDesc(a.getId()).size();
         return new LoanApplicationDto(
                 a.getId(), a.getUserId(), userName, a.getLoanType(),
                 a.getAmountRequested(), a.getDurationMonths(), a.getPurpose(),
@@ -259,7 +259,7 @@ public class AdminLoanController {
     }
 
     private LoanDocumentDto toDocDto(LoanDocument d) {
-        return new LoanDocumentDto(d.getId(), d.getLoanApplicationId(),
+        return new LoanDocumentDto(d.getId(), d.getLoanApplication().getId(),
                 d.getDocType(), d.getFileName(), d.getContentType(), d.getUploadedAt());
     }
 }

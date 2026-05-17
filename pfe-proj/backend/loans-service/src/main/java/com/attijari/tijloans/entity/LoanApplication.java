@@ -3,6 +3,8 @@ package com.attijari.tijloans.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "loan_applications")
@@ -15,6 +17,9 @@ public class LoanApplication {
 
     @Column(name = "user_id", nullable = false)
     private Long userId;
+
+    @OneToMany(mappedBy = "loanApplication", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<LoanDocument> documents = new ArrayList<>();
 
     /**
      * Loan type: CREDEX, TAKSIT, ETUDES, RACHAT, AUTO_NEUF, AUTO_OCCASION,
@@ -121,4 +126,7 @@ public class LoanApplication {
     public void setSubmittedAt(Instant submittedAt) { this.submittedAt = submittedAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    public List<LoanDocument> getDocuments() { return documents; }
+    public void setDocuments(List<LoanDocument> documents) { this.documents = documents; }
 }

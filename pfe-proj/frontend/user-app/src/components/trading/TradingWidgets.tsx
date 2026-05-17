@@ -20,7 +20,12 @@ const MarketOverview = dynamic(
     { ssr: false }
 );
 
-export default function TradingWidgets() {
+interface TradingWidgetsProps {
+    /** TradingView-format symbol, e.g. "BINANCE:BTCUSDT" or "NASDAQ:AAPL" */
+    symbol?: string;
+}
+
+export default function TradingWidgets({ symbol = 'NASDAQ:AAPL' }: TradingWidgetsProps) {
     return (
         <div className="flex flex-col gap-6 w-full h-[calc(100vh-140px)]">
             {/* Ticker Tape widget spanning the top */}
@@ -50,7 +55,7 @@ export default function TradingWidgets() {
                     <AdvancedRealTimeChart
                         theme="dark"
                         autosize
-                        symbol="NASDAQ:AAPL"
+                        symbol={symbol}
                         locale="fr"
                         timezone="Europe/Paris"
                         hide_side_toolbar={false}

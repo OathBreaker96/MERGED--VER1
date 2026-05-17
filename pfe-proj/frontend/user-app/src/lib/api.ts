@@ -433,6 +433,40 @@ export async function sendChatMessage(
 // Loans (tij-loans microservice)
 // ──────────────────────────────────────────────────────────
 
+export interface ApiLoanType {
+  id: number;
+  code: string;
+  icon: string;
+  translationKey: string;
+  active: boolean;
+  margin: number;
+  maxAmountAllowed?: number | null;
+  maxDurationAllowed?: number | null;
+  showVehicle: boolean;
+  showProperty: boolean;
+  catalogMaxAmount: string;
+  catalogDuration: string;
+  features: string[];
+  description: string;
+  limitsText: string;
+  durationText: string;
+  interestRateText: string;
+  partners?: string | null;
+  requirements: string[];
+}
+
+export async function fetchLoanTypes(): Promise<ApiLoanType[]> {
+  const res = await fetch(`${getApiBaseUrl()}/api/loans/public/types`);
+  if (!res.ok) throw new Error("Failed to fetch loan types");
+  return res.json();
+}
+
+export async function fetchLoanTypeByCode(code: string): Promise<ApiLoanType> {
+  const res = await fetch(`${getApiBaseUrl()}/api/loans/public/types/${code}`);
+  if (!res.ok) throw new Error("Failed to fetch loan type");
+  return res.json();
+}
+
 export interface ApiLoanApplication {
   id: number;
   userId: number;

@@ -85,7 +85,7 @@ export default function CreditPage() {
     <div className="flex flex-col gap-6 w-full h-full pb-8 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/60 mb-2">
+          <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-linear-to-r from-white to-white/60 mb-2">
             {view === "LIST" ? t.title : t.newApplication}
           </h1>
           <p className="text-muted">{view === "LIST" ? t.subtitle : "Complete the steps below."}</p>

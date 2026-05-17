@@ -26,7 +26,7 @@ public class User {
     private String role = "USER";
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "role_id")
+    @JoinColumn(name = "role_id", foreignKey = @ForeignKey(name = "fk_user_role"))
     private Role roleEntity;
 
     @Column(name = "first_name", length = 100)
@@ -45,7 +45,7 @@ public class User {
     private String address;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "master_agency_id")
+    @JoinColumn(name = "master_agency_id", foreignKey = @ForeignKey(name = "fk_user_master_agency"))
     private Agency masterAgency;
 
     @Column(name = "created_at", nullable = false)

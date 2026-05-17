@@ -44,9 +44,9 @@ public class AdminLoanRequiredDocController {
         if (!VALID_LOAN_TYPES.contains(loanType))
             return ResponseEntity.badRequest().body(Map.of("message", "Unknown loan type: " + loanType));
 
-        List<LoanRequiredDocDto> docs = repo.findByLoanTypeOrderByIsSystemDescCreatedAtAsc(loanType)
+        List<LoanRequiredDocDto> docs = repo.findByLoanTypeOrderByCreatedAtAsc(loanType)
                 .stream()
-                .map(d -> new LoanRequiredDocDto(d.getId(), d.getLoanType(), d.getDocName(), d.isSystem(), d.getCreatedAt()))
+                .map(d -> new LoanRequiredDocDto(d.getId(), d.getLoanType(), d.getDocName(), d.getCreatedAt()))
                 .toList();
         return ResponseEntity.ok(docs);
     }
@@ -71,10 +71,9 @@ public class AdminLoanRequiredDocController {
         LoanRequiredDoc doc = new LoanRequiredDoc();
         doc.setLoanType(loanType);
         doc.setDocName(docName);
-        doc.setSystem(false); // admin-created, not a system default
         doc = repo.save(doc);
 
-        return ResponseEntity.ok(new LoanRequiredDocDto(doc.getId(), doc.getLoanType(), doc.getDocName(), doc.isSystem(), doc.getCreatedAt()));
+        return ResponseEntity.ok(new LoanRequiredDocDto(doc.getId(), doc.getLoanType(), doc.getDocName(), doc.getCreatedAt()));
     }
 
     // DELETE /api/admin/loans/required-docs/{loanType}/{docId}
@@ -84,8 +83,6 @@ public class AdminLoanRequiredDocController {
         LoanRequiredDoc doc = repo.findById(docId).orElse(null);
         if (doc == null || !doc.getLoanType().equals(loanType))
             return ResponseEntity.notFound().build();
-        if (doc.isSystem())
-            return ResponseEntity.badRequest().body(Map.of("message", "System documents cannot be deleted"));
         repo.delete(doc);
         return ResponseEntity.noContent().build();
     }

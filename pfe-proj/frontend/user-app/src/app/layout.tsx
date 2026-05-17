@@ -4,6 +4,9 @@ import "./globals.css";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { NotificationProvider } from "@/contexts/NotificationContext";
+import { TradingChatProvider } from "@/contexts/TradingChatContext";
+import ToastContainer from "@/components/ui/ToastContainer";
 import AuthShell from "@/components/auth/AuthShell";
 
 const geistSans = Geist({
@@ -39,7 +42,12 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
           <LanguageProvider>
             <AuthProvider>
-              <AuthShell>{children}</AuthShell>
+              <NotificationProvider>
+                <TradingChatProvider>
+                  <AuthShell>{children}</AuthShell>
+                  <ToastContainer />
+                </TradingChatProvider>
+              </NotificationProvider>
             </AuthProvider>
           </LanguageProvider>
         </ThemeProvider>

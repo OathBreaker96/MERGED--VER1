@@ -6,6 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface LoanDocumentRepository extends JpaRepository<LoanDocument, Long> {
-    List<LoanDocument> findByLoanApplicationIdOrderByUploadedAtDesc(Long loanApplicationId);
-    void deleteByLoanApplicationId(Long loanApplicationId);
+    List<LoanDocument> findByLoanApplication_IdOrderByUploadedAtDesc(Long loanApplicationId);
+    void deleteByLoanApplication_Id(Long loanApplicationId);
 }

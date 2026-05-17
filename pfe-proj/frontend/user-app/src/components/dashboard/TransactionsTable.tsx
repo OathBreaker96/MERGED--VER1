@@ -143,7 +143,7 @@ export default function TransactionsTable({ limit, transactions: apiTransactions
     };
 
     return (
-        <div className="bg-card border border-border-card rounded-2xl flex-[2] flex flex-col p-6 min-h-[400px]">
+        <div className="bg-card border border-border-card rounded-2xl flex-2 flex flex-col p-6 min-h-[400px]">
             <div className="flex flex-col md:flex-row justify-between md:items-center mb-6 gap-4">
                 <h3 className="text-base font-medium whitespace-nowrap">Recent Transactions</h3>
 

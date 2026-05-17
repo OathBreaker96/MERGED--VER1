@@ -6,6 +6,5 @@ public record LoanRequiredDocDto(
         Long id,
         String loanType,
         String docName,
-        boolean isSystem,
         Instant createdAt
 ) {}

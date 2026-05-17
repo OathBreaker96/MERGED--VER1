@@ -109,7 +109,7 @@ public class UserLoanController {
             return ResponseEntity.notFound().build();
         if (!app.getUserId().equals(userId))
             return ResponseEntity.status(403).body(Map.of("message", "Access denied"));
-        int docCount = docRepo.findByLoanApplicationIdOrderByUploadedAtDesc(id).size();
+        int docCount = docRepo.findByLoanApplication_IdOrderByUploadedAtDesc(id).size();
         return ResponseEntity.ok(toDto(app, docCount));
     }
 
@@ -127,7 +127,7 @@ public class UserLoanController {
             return ResponseEntity.notFound().build();
         if (!app.getUserId().equals(userId))
             return ResponseEntity.status(403).body(Map.of("message", "Access denied"));
-        List<LoanDocument> docs = docRepo.findByLoanApplicationIdOrderByUploadedAtDesc(id);
+        List<LoanDocument> docs = docRepo.findByLoanApplication_IdOrderByUploadedAtDesc(id);
         return ResponseEntity.ok(docs.stream().map(this::toDocDto).toList());
     }
 
@@ -156,8 +156,7 @@ public class UserLoanController {
             return ResponseEntity.badRequest().body(Map.of("message", "File exceeds 10MB limit"));
 
         LoanDocument doc = new LoanDocument();
-        doc.setLoanApplicationId(id);
-        doc.setUserId(userId);
+        doc.setLoanApplication(app);
         doc.setDocType(docType);
         doc.setFileName(file.getOriginalFilename());
         doc.setFileData(file.getBytes());
@@ -182,7 +181,7 @@ public class UserLoanController {
         if (!app.getUserId().equals(userId))
             return ResponseEntity.status(403).body(Map.of("message", "Access denied"));
         LoanDocument doc = docRepo.findById(docId).orElse(null);
-        if (doc == null || !doc.getLoanApplicationId().equals(id))
+        if (doc == null || !doc.getLoanApplication().getId().equals(id))
             return ResponseEntity.notFound().build();
         docRepo.delete(doc);
         return ResponseEntity.noContent().build();
@@ -226,7 +225,7 @@ public class UserLoanController {
 
         // DRAFT = user abandoned before submitting → hard delete (no trace left)
         if ("DRAFT".equals(currentStatus)) {
-            docRepo.findByLoanApplicationIdOrderByUploadedAtDesc(id).forEach(docRepo::delete);
+            docRepo.findByLoanApplication_IdOrderByUploadedAtDesc(id).forEach(docRepo::delete);
             loanRepo.delete(app);
             return ResponseEntity.noContent().build();
         }
@@ -257,11 +256,11 @@ public class UserLoanController {
             return ResponseEntity.badRequest().body(Map.of("message", "Invalid loan type: " + loanType));
 
         return ResponseEntity.ok(
-            requiredDocRepo.findByLoanTypeOrderByIsSystemDescCreatedAtAsc(loanType)
-                .stream()
-                .map(d -> new LoanRequiredDocDto(d.getId(), d.getLoanType(), d.getDocName(), d.isSystem(), d.getCreatedAt()))
-                .toList()
-        );
+                requiredDocRepo.findByLoanTypeOrderByCreatedAtAsc(loanType)
+                        .stream()
+                        .map(d -> new LoanRequiredDocDto(d.getId(), d.getLoanType(), d.getDocName(),
+                                d.getCreatedAt()))
+                        .toList());
     }
 
     // ─── helpers ───────────────────────────────────
@@ -276,7 +275,7 @@ public class UserLoanController {
     private LoanApplicationDto toDto(LoanApplication a, Integer docCount) {
         String userName = userRefRepository.findById(a.getUserId())
                 .map(u -> u.getFullName()).orElse(null);
-        int dc = docCount != null ? docCount : docRepo.findByLoanApplicationIdOrderByUploadedAtDesc(a.getId()).size();
+        int dc = docCount != null ? docCount : docRepo.findByLoanApplication_IdOrderByUploadedAtDesc(a.getId()).size();
         return new LoanApplicationDto(
                 a.getId(), a.getUserId(), userName, a.getLoanType(),
                 a.getAmountRequested(), a.getDurationMonths(), a.getPurpose(),
@@ -287,7 +286,7 @@ public class UserLoanController {
     }
 
     private LoanDocumentDto toDocDto(LoanDocument d) {
-        return new LoanDocumentDto(d.getId(), d.getLoanApplicationId(),
+        return new LoanDocumentDto(d.getId(), d.getLoanApplication().getId(),
                 d.getDocType(), d.getFileName(), d.getContentType(), d.getUploadedAt());
     }
 }

@@ -33,6 +33,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/api/loans/public/**").permitAll()
                         .requestMatchers("/api/admin/**").hasAnyRole("SUPER_ADMIN", "CHEF_AGENCE", "CHARGE", "FRONT_OFFICE")
                         .requestMatchers("/api/user/**").hasAnyRole("USER", "SUPER_ADMIN", "CHEF_AGENCE", "CHARGE", "FRONT_OFFICE")
                         .anyRequest().authenticated())

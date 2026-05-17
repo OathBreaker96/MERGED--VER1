@@ -99,10 +99,6 @@ export default function LoanDocsPage() {
 
   const handleDelete = async (doc: ApiLoanRequiredDoc) => {
     if (!token || !selectedType) return;
-    if (doc.isSystem) {
-      alert("System documents cannot be deleted.");
-      return;
-    }
     if (!window.confirm(t("loanDocs.confirmDelete"))) return;
     try {
       await deleteLoanRequiredDoc(token, selectedType, doc.id);
@@ -217,7 +213,7 @@ export default function LoanDocsPage() {
                 )}
               </div>
 
-              {/* Document list — entirely DB-driven; isSystem flag controls read-only vs deletable */}
+              {/* Document list — entirely DB-driven; all docs are deletable */}
               <div className="min-h-[180px]">
                 {loadingDocs ? (
                   <div className="flex items-center justify-center py-12 gap-2 text-muted text-sm">
@@ -239,35 +235,25 @@ export default function LoanDocsPage() {
                     {docs.map((doc, idx) => (
                       <li
                         key={doc.id}
-                        className={`flex items-center justify-between px-6 py-3.5 transition-colors group ${
-                          doc.isSystem ? "bg-[#121212]/30" : "hover:bg-[#121212]/50"
-                        }`}
+                        className="flex items-center justify-between px-6 py-3.5 transition-colors group hover:bg-[#121212]/50"
                       >
                         <div className="flex items-center gap-3">
                           <span className="text-xs font-mono text-muted w-6 text-right shrink-0">
                             {idx + 1}.
                           </span>
-                          <FileText
-                            className={`w-4 h-4 shrink-0 ${doc.isSystem ? "text-muted" : "text-accent-blue"}`}
-                          />
-                          <span className={`text-sm font-medium ${doc.isSystem ? "text-muted" : "text-foreground"}`}>
+                          <FileText className="w-4 h-4 shrink-0 text-accent-blue" />
+                          <span className="text-sm font-medium text-foreground">
                             {doc.docName}
                           </span>
                         </div>
-                        {doc.isSystem ? (
-                          <span className="px-2 py-0.5 rounded-md bg-border-card text-[10px] font-bold text-muted uppercase tracking-tighter">
-                            System
-                          </span>
-                        ) : (
-                          <button
-                            id={`delete-doc-${doc.id}`}
-                            onClick={() => handleDelete(doc)}
-                            className="opacity-0 group-hover:opacity-100 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            {t("common.delete")}
-                          </button>
-                        )}
+                        <button
+                          id={`delete-doc-${doc.id}`}
+                          onClick={() => handleDelete(doc)}
+                          className="opacity-0 group-hover:opacity-100 flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          {t("common.delete")}
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -278,9 +264,7 @@ export default function LoanDocsPage() {
               {!loadingDocs && docs.length > 0 && (
                 <div className="px-6 py-3 border-t border-border-card bg-[#121212]">
                   <p className="text-xs text-muted">
-                    {docs.filter((d) => !d.isSystem).length} custom +{" "}
-                    {docs.filter((d) => d.isSystem).length} system ={" "}
-                    {docs.length} total documents
+                    {docs.length} documents
                   </p>
                 </div>
               )}

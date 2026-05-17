@@ -1,0 +1,494 @@
+================================================================================
+  TIJ-TRADING-AI  —  MERGE INSTRUCTIONS
+  Generated: 2026-05-16
+================================================================================
+
+This folder contains ALL files needed to add the tij-trading-ai service
+(MarketMind AI trading analyst) to a version of pfe-proj that does NOT have it.
+
+Follow each section IN ORDER. Every section tells you exactly what file to touch
+and what to add/change.  Files marked [NEW] are just copy-paste.  Files marked
+[MODIFY] require surgical edits to existing files in your project.
+
+
+================================================================================
+  SECTION 1 — FILES INCLUDED IN THIS FOLDER (what you get)
+================================================================================
+
+[NEW] backend/tij-trading-ai/          ← Entire Python FastAPI microservice
+      ├── .env.example
+      ├── README.md
+      ├── auth.py
+      ├── config.py
+      ├── main.py
+      ├── requirements.txt
+      ├── cache/
+      │   ├── __init__.py
+      │   └── redis_client.py
+      ├── db/
+      │   ├── __init__.py
+      │   └── database.py
+      ├── llm/
+      │   ├── __init__.py
+      │   ├── gemini_client.py
+      │   ├── groq_client.py
+      │   ├── market_knowledge.py
+      │   ├── prompts.py
+      │   └── router.py
+      ├── pipeline/
+      │   ├── __init__.py
+      │   ├── events_scraper.py
+      │   ├── indicators.py
+      │   ├── market_data.py
+      │   └── news_scraper.py
+      ├── routers/
+      │   ├── __init__.py
+      │   ├── alert_prefs.py
+      │   ├── chat.py
+      │   ├── history.py
+      │   ├── profile.py
+      │   └── ws.py
+      └── workers/
+          ├── __init__.py
+          ├── alert_worker.py
+          ├── market_worker.py
+          ├── news_worker.py
+          └── scheduler.py
+
+[NEW] frontend/user-app/src/app/trading/page.tsx            ← Trading page
+[NEW] frontend/user-app/src/components/trading/
+      ├── TradingChatbot.tsx       ← AI chat interface → /trading/chat
+      ├── TradingProfileModal.tsx  ← Risk profile & language settings
+      ├── TradingWidgets.tsx       ← TradingView chart + ticker tape
+      └── WatchlistDrawer.tsx      ← Slide-in watchlist with live snapshots
+
+[NEW] frontend/user-app/src/contexts/TradingChatContext.tsx  ← Chat state mgmt
+[REPLACE] frontend/user-app/src/contexts/NotificationContext.tsx  ← Has trading WS code
+[REPLACE] frontend/user-app/src/components/ui/ToastContainer.tsx  ← Trading toast alerts
+[REPLACE] frontend/user-app/src/components/ui/NotificationCenter.tsx ← Trading notif panel
+
+
+================================================================================
+  SECTION 2 — STEP-BY-STEP MERGE
+================================================================================
+
+─────────────────────────────────────────────
+STEP 1: Copy the Backend Service
+─────────────────────────────────────────────
+
+Copy the entire folder:
+  ai merge/backend/tij-trading-ai/  →  pfe-proj/backend/tij-trading-ai/
+
+This is a brand new directory. No conflicts possible.
+
+
+─────────────────────────────────────────────
+STEP 2: Copy the Frontend Trading Files
+─────────────────────────────────────────────
+
+2a) Create directory and copy the trading page:
+  ai merge/frontend/user-app/src/app/trading/page.tsx
+  →  pfe-proj/frontend/user-app/src/app/trading/page.tsx
+
+2b) Create directory and copy ALL 4 trading components:
+  ai merge/frontend/user-app/src/components/trading/
+  →  pfe-proj/frontend/user-app/src/components/trading/
+
+These are all new files. No conflicts possible.
+
+
+─────────────────────────────────────────────
+STEP 3: Add the TradingChatContext
+─────────────────────────────────────────────
+
+Copy:
+  ai merge/frontend/user-app/src/contexts/TradingChatContext.tsx
+  →  pfe-proj/frontend/user-app/src/contexts/TradingChatContext.tsx
+
+This is a new file. No conflicts.
+
+
+─────────────────────────────────────────────
+STEP 4: REPLACE NotificationContext.tsx  ⚠️ CAREFUL
+─────────────────────────────────────────────
+
+The NotificationContext in this folder contains trading WebSocket integration
+(connects to /trading/ws/alerts for real-time market alerts) ON TOP of the
+banking notification polling code.
+
+If your version already has NotificationContext.tsx, compare it with the version
+in this folder.  The trading-specific additions are:
+
+  a) Near the top — WebSocket URL setup:
+       const WS_BASE = API_BASE.replace(/^http/, 'ws');
+
+  b) The AppNotification interface (trading alerts):
+       export interface AppNotification {
+           id: string;
+           text: string;
+           symbol?: string;
+           alertType?: string;
+           timestamp: Date;
+           read: boolean;
+       }
+
+  c) Context value additions for trading:
+       notifications: AppNotification[];
+       unreadCount: number;
+       toasts: AppNotification[];
+       pendingChatQuery: string | null;
+       clearPendingChatQuery: () => void;
+       openChatWith: (symbol: string) => void;
+       markRead: (id: string) => void;
+       markAllRead: () => void;
+       dismissToast: (id: string) => void;
+       clearAll: () => void;
+
+  d) WebSocket useEffect block (lines ~87-129):
+       Connects to: ${WS_BASE}/trading/ws/alerts?token=...
+       Creates AppNotification objects from incoming WS messages
+       Shows toasts only when user is on /trading page
+
+  e) Trading action functions:
+       openChatWith, clearPendingChatQuery, markRead, markAllRead,
+       dismissToast, clearAll
+
+  ★ If your version has NO trading code in NotificationContext.tsx,
+    you can REPLACE the whole file with the one from this folder.
+  ★ If your version has CUSTOM banking notification logic you've changed,
+    merge the trading blocks (a-e above) into your version.
+
+
+─────────────────────────────────────────────
+STEP 5: REPLACE ToastContainer.tsx  ⚠️ CAREFUL
+─────────────────────────────────────────────
+
+This component renders toast alerts only on the /trading page.
+It imports AppNotification and useNotifications from NotificationContext.
+
+  ★ If you don't have ToastContainer.tsx at all: just copy it in.
+  ★ If you have one already: replace it entirely (it's trading-specific).
+
+
+─────────────────────────────────────────────
+STEP 6: REPLACE NotificationCenter.tsx  ⚠️ CAREFUL
+─────────────────────────────────────────────
+
+This component contains TWO panels:
+  - TradingPanel: shows when user is on /trading path
+  - BankingPanel: shows on all other pages
+
+It switches between them based on pathname.startsWith('/trading').
+
+  ★ If you don't have NotificationCenter.tsx: just copy it in.
+  ★ If you have one: the trading additions are the TradingPanel component
+    (lines ~10-117) and the isTradingPage switching logic in NotificationBell
+    (line ~253 and lines ~286-295 for the conditional rendering).
+
+
+─────────────────────────────────────────────
+STEP 7: MODIFY layout.tsx  (frontend/user-app/src/app/layout.tsx)
+─────────────────────────────────────────────
+
+Add these TWO things to your root layout:
+
+  7a) Add import at the top:
+       import { TradingChatProvider } from "@/contexts/TradingChatContext";
+       import ToastContainer from "@/components/ui/ToastContainer";
+
+  7b) Wrap children with TradingChatProvider and add ToastContainer.
+      Inside the <NotificationProvider>, add:
+
+       <NotificationProvider>
+         <TradingChatProvider>           ← ADD THIS
+           <AuthShell>{children}</AuthShell>
+           <ToastContainer />            ← ADD THIS
+         </TradingChatProvider>          ← ADD THIS
+       </NotificationProvider>
+
+  NOTE: TradingChatProvider MUST be inside NotificationProvider because
+  trading components use both contexts.
+
+
+─────────────────────────────────────────────
+STEP 8: MODIFY Sidebar.tsx
+─────────────────────────────────────────────
+
+In frontend/user-app/src/components/layout/Sidebar.tsx, add the trading link
+to the mainNavLinks array:
+
+  8a) Add the TrendingUp icon import:
+       import { ..., TrendingUp, ... } from 'lucide-react';
+
+  8b) Add this entry to the mainNavLinks array (after transfer, before credit):
+       { name: t('sidebar.trading'), href: '/trading', icon: TrendingUp },
+
+
+─────────────────────────────────────────────
+STEP 9: MODIFY Header.tsx
+─────────────────────────────────────────────
+
+In frontend/user-app/src/components/layout/Header.tsx:
+
+  9a) Add TrendingUp to the lucide-react import:
+       import { ..., TrendingUp, ... } from 'lucide-react';
+
+  9b) Add this entry to the SEARCH_INDEX array:
+       { label: "Trading", desc: "Stocks and investments", href: "/trading",
+         icon: TrendingUp, category: "Pages" },
+
+
+─────────────────────────────────────────────
+STEP 10: MODIFY Translations
+─────────────────────────────────────────────
+
+In frontend/user-app/src/translations/en.ts, add to the sidebar object:
+       trading: "Trading",
+
+In frontend/user-app/src/translations/fr.ts, add to the sidebar object:
+       trading: "Trading",
+
+  NOTE: If "trading" key already exists in your translations, skip this step.
+
+
+─────────────────────────────────────────────
+STEP 11: Add NPM dependency
+─────────────────────────────────────────────
+
+Run in frontend/user-app/:
+       npm install react-ts-tradingview-widgets@^1.2.8
+
+This provides the TradingView chart widgets used in TradingWidgets.tsx.
+
+
+─────────────────────────────────────────────
+STEP 12: MODIFY docker-compose.yml
+─────────────────────────────────────────────
+
+Add these services at the end of the services section (before "volumes:"):
+
+  tij-trading-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: tij-trading-ai
+    env_file:
+      - .env
+    environment:
+      - TIJ_AUTH_URL=http://tij-auth:8080
+      - TIJ_API_URL=http://tij-api:9000
+      - GEMINI_PRO_API_KEY=${GEMINI_PRO_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - FINNHUB_API_KEY=${FINNHUB_API_KEY}
+      - ALPHA_VANTAGE_API_KEY=${ALPHA_VANTAGE_API_KEY}
+      - REDIS_URL=redis://redis:6379
+      - PORT=8001
+      - TRADING_DB_PATH=/data/trading.db
+    volumes:
+      - trading-data:/data
+    ports:
+      - "8001:8001"
+    depends_on:
+      - tij-auth
+      - redis
+      - gateway
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save "" --appendonly no
+    restart: unless-stopped
+
+And add the named volume at the bottom:
+
+  volumes:
+    trading-data:
+
+  NOTE: If you already have a "volumes:" section, just add "trading-data:" to it.
+  NOTE: If you already have a "redis" service, skip adding it again.
+
+
+─────────────────────────────────────────────
+STEP 13: MODIFY Dockerfile
+─────────────────────────────────────────────
+
+Add this build stage (after the tij-ai stage, before the FRONTENDS section):
+
+  # ── tij-trading-ai  (backend/tij-trading-ai) ──────────────────────────
+  FROM python:${PYTHON_VERSION}-slim AS tij-trading-ai
+  WORKDIR /app
+  # gcc required by some numeric/C-extension Python packages
+  RUN apt-get update && apt-get install -y --no-install-recommends gcc \
+      && rm -rf /var/lib/apt/lists/*
+  COPY backend/tij-trading-ai/requirements.txt .
+  RUN pip install --no-cache-dir -r requirements.txt
+  COPY backend/tij-trading-ai/ .
+  RUN mkdir -p data && mkdir -p /data
+  RUN useradd -r -u 1001 appuser \
+      && chown -R appuser:appuser /app \
+      && chown -R appuser:appuser /data
+  USER appuser
+  EXPOSE 8001
+  ENV PORT=8001
+  CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8001"]
+
+
+─────────────────────────────────────────────
+STEP 14: MODIFY nginx.conf  (gateway/tij-gateway/nginx.conf)
+─────────────────────────────────────────────
+
+Add this location block inside the server {} block (e.g., after the /ai/ block):
+
+        # ── Trading AI (WebSocket-capable for real-time alerts) ───────
+        location /trading/ {
+            set $trading_backend "tij-trading-ai:8001";
+            proxy_pass http://$trading_backend;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection "upgrade";
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header Authorization $http_authorization;
+            proxy_connect_timeout 60s;
+            proxy_send_timeout 3600s;
+            proxy_read_timeout 3600s;
+        }
+
+  NOTE: The long timeout (3600s) is intentional — it keeps WebSocket connections
+  alive for real-time alert streaming.
+
+  Also update the fallback 404 message if you want (optional):
+    From: "Use /auth, /admin, /api or /ai"
+    To:   "Use /auth, /admin, /api, /ai or /trading"
+
+
+─────────────────────────────────────────────
+STEP 15: MODIFY .env (root .env file)
+─────────────────────────────────────────────
+
+Add these environment variables to pfe-proj/.env:
+
+  # Optional: Groq free-tier key (sign up free at groq.com — Llama 3.3 70B)
+  # Used as secondary LLM by tij-trading-ai if Gemini is rate-limited
+  GROQ_API_KEY=<your_groq_api_key>
+
+  FINNHUB_API_KEY=<your_finnhub_api_key>
+  ALPHA_VANTAGE_API_KEY=<your_alpha_vantage_api_key>
+
+  NOTE: GEMINI_PRO_API_KEY and GEMINI_MODEL should already exist for tij-ai.
+  The trading service reuses the same Gemini key.
+  FINNHUB_API_KEY is FREE — sign up at https://finnhub.io/
+  ALPHA_VANTAGE_API_KEY is FREE — sign up at https://www.alphavantage.co/
+
+
+================================================================================
+  SECTION 3 — VERIFICATION CHECKLIST
+================================================================================
+
+After merging, verify:
+
+  □ backend/tij-trading-ai/ exists with all Python files
+  □ frontend/user-app/src/app/trading/page.tsx exists
+  □ frontend/user-app/src/components/trading/ has 4 files
+  □ frontend/user-app/src/contexts/TradingChatContext.tsx exists
+  □ NotificationContext.tsx has the WebSocket /trading/ws/alerts block
+  □ layout.tsx wraps with TradingChatProvider and renders ToastContainer
+  □ Sidebar.tsx has the /trading nav link
+  □ Header.tsx SEARCH_INDEX has the Trading entry
+  □ Translations (en.ts, fr.ts) have sidebar.trading key
+  □ package.json has "react-ts-tradingview-widgets" dependency
+  □ docker-compose.yml has tij-trading-ai + redis services + trading-data volume
+  □ Dockerfile has the tij-trading-ai build stage
+  □ nginx.conf has the /trading/ location block
+  □ .env has GROQ_API_KEY, FINNHUB_API_KEY, ALPHA_VANTAGE_API_KEY
+
+Then run:
+  cd frontend/user-app && npm install
+  docker compose up -d --build
+
+Visit http://localhost:4001/trading to test the trading page.
+
+
+================================================================================
+  SECTION 4 — POTENTIAL CONFLICTS & SOLUTIONS
+================================================================================
+
+CONFLICT 1: NotificationContext.tsx
+  If your version already has custom changes to NotificationContext.tsx,
+  DON'T blindly replace. Instead:
+  - Keep your banking-related code
+  - Add the AppNotification interface
+  - Add the WS_BASE constant and WebSocket useEffect
+  - Add trading state variables and action functions
+  - Extend the context value object with trading fields
+  - Extend the Provider's value prop
+
+CONFLICT 2: ToastContainer.tsx
+  If you already have a ToastContainer with custom logic, the trading version
+  is entirely new and trading-specific. You may want to rename yours or merge.
+
+CONFLICT 3: NotificationCenter.tsx
+  If your version has a different notification dropdown design, merge the
+  TradingPanel component and the isTradingPage conditional rendering logic.
+
+CONFLICT 4: layout.tsx
+  If your provider nesting order is different, ensure TradingChatProvider
+  is INSIDE NotificationProvider and AuthProvider (it depends on both).
+
+CONFLICT 5: package.json
+  Just run `npm install react-ts-tradingview-widgets@^1.2.8`.
+  It has no conflicts with other packages.
+
+
+================================================================================
+  SECTION 5 — ARCHITECTURE OVERVIEW
+================================================================================
+
+  ┌─────────────┐    HTTP/WS     ┌──────────────────────┐    REST     ┌──────────┐
+  │ user-app    │ ───/trading/──→ │ NGINX gateway:80     │ ──────────→ │ tij-auth │
+  │ (Next.js)   │                 │                      │             │  :8080   │
+  │  :4001      │                 │  /trading/* → :8001   │             └──────────┘
+  └─────────────┘                 └──────────────────────┘
+                                           │
+                                           ▼
+                                  ┌──────────────────┐
+                                  │ tij-trading-ai   │
+                                  │ FastAPI  :8001   │
+                                  │                  │
+                                  │ Endpoints:       │
+                                  │  POST /chat      │
+                                  │  GET/PUT /profile │
+                                  │  GET/PUT /watchlist│
+                                  │  WS /ws/alerts   │
+                                  │  GET /snapshot/*  │
+                                  │  GET/PUT/DEL      │
+                                  │   /alert-prefs   │
+                                  └────────┬─────────┘
+                                           │
+                              ┌────────────┼────────────┐
+                              ▼            ▼            ▼
+                        ┌──────────┐ ┌──────────┐ ┌──────────┐
+                        │ Redis    │ │ SQLite   │ │ External │
+                        │ (cache)  │ │ (DB)     │ │ APIs     │
+                        │  :6379   │ │ /data/   │ │ Finnhub  │
+                        └──────────┘ │ trading  │ │ AlphaV   │
+                                     │ .db      │ │ Gemini   │
+                                     └──────────┘ │ Groq     │
+                                                   └──────────┘
+
+  The trading service uses:
+  - SQLite (file-based, persisted via Docker volume) for user profiles,
+    watchlists, conversations, and alert preferences
+  - Redis for caching market data and news (TTL-based, no persistence needed)
+  - Finnhub + Alpha Vantage for live market data
+  - Gemini (primary) / Groq (fallback) for AI chat responses
+  - Background workers for periodic market data refresh, news scraping,
+    and price alert checking
+
+
+================================================================================
+  END OF INSTRUCTIONS
+================================================================================

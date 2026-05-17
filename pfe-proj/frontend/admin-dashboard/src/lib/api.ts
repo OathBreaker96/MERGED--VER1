@@ -1006,7 +1006,6 @@ export interface ApiLoanRequiredDoc {
   id: number;
   loanType: string;
   docName: string;
-  isSystem: boolean;
   createdAt: string;
 }
 

@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { LoanApplicationCreatePayload } from "@/lib/api";
+import { LoanApplicationCreatePayload, fetchLoanTypeByCode, ApiLoanType } from "@/lib/api";
+import { Loader2 } from "lucide-react";
 
 type Props = {
   loanType: string;
@@ -17,15 +18,14 @@ export function LoanDetailPanel({ loanType, onNext, onBack }: Props) {
   const { language } = useLanguage();
   const t = language === 'en' ? en.credit : fr.credit;
 
+  const [loanData, setLoanData] = useState<ApiLoanType | null>(null);
+  const [loading, setLoading] = useState(true);
+
   const [amount, setAmount] = useState<number | "">("");
   const [duration, setDuration] = useState<number | "">("");
   const [employmentType, setEmploymentType] = useState<string>("PRIVATE");
   const [income, setIncome] = useState<number | "">("");
   const [purpose, setPurpose] = useState("");
-  
-  // Specific fields
-  const showVehicle = loanType.startsWith("AUTO");
-  const showProperty = ["MELKI", "BINAA", "ARDHI", "PREMIER_LOGEMENT", "DARI_FI_BLEDI"].includes(loanType);
   
   const [vehiclePower, setVehiclePower] = useState<number | "">("");
   const [vehicleValue, setVehicleValue] = useState<number | "">("");
@@ -33,63 +33,32 @@ export function LoanDetailPanel({ loanType, onNext, onBack }: Props) {
 
   // Simulator state
   const [monthlyPayment, setMonthlyPayment] = useState<string>("0");
+
+  useEffect(() => {
+    fetchLoanTypeByCode(loanType)
+      .then(setLoanData)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [loanType]);
+  
+  // Specific fields
+  const showVehicle = loanData?.showVehicle || false;
+  const showProperty = loanData?.showProperty || false;
   
   // Dynamic Interest Rates and Caps
   const CURRENT_TMM = 0.0796; // 7.96% TMM
-  let MARGIN = 0;
-  let maxAmountAllowed = Infinity;
-  let maxDurationAllowed = Infinity;
+  const MARGIN = loanData?.margin ?? 0.07;
+  let maxAmountAllowed = loanData?.maxAmountAllowed ?? Infinity;
+  const maxDurationAllowed = loanData?.maxDurationAllowed ?? Infinity;
 
-  // Real Estate (Melki, Binaa, Ardhi, Premier Logement, Dari Fi Bledi)
-  if (["MELKI", "BINAA", "ARDHI", "PREMIER_LOGEMENT", "DARI_FI_BLEDI"].includes(loanType)) {
-    MARGIN = 0.04; // TMM + 4.0%
-    if (loanType === "PREMIER_LOGEMENT") {
-      maxAmountAllowed = 220000;
-      maxDurationAllowed = 300; // 25 years
-    } else if (loanType === "DARI_FI_BLEDI") {
-      maxAmountAllowed = 1000000;
-      maxDurationAllowed = 240; // 20 years
-    } else if (loanType === "ARDHI") {
-      maxDurationAllowed = 180; // 15 years
+  if (showVehicle && vehiclePower && vehicleValue) {
+    if (vehiclePower <= 4) {
+      maxAmountAllowed = Math.min(maxAmountAllowed, 50000, Number(vehicleValue) * 0.8);
+    } else if (vehiclePower <= 8) {
+      maxAmountAllowed = Math.min(maxAmountAllowed, 50000, Number(vehicleValue) * 0.6);
     } else {
-      maxDurationAllowed = 240; // 20 years MELKI/BINAA
+      maxAmountAllowed = Math.min(maxAmountAllowed, 50000, Number(vehicleValue) * 0.3);
     }
-  } 
-  // Consumer
-  else if (loanType === "CREDEX") {
-    MARGIN = 0.07; // TMM + 7.0%
-    maxAmountAllowed = 50000;
-    maxDurationAllowed = 36;
-  } 
-  else if (loanType === "TAKSIT") {
-    MARGIN = 0.07;
-    maxAmountAllowed = 20000;
-    maxDurationAllowed = 84; 
-  } 
-  else if (loanType === "ETUDES") {
-    MARGIN = 0.07;
-    maxAmountAllowed = 30000;
-    maxDurationAllowed = 60;
-  } 
-  // Automobile
-  else if (loanType.startsWith("AUTO")) {
-    MARGIN = 0.06; // TMM + 6.0% (Defaults to 6% as requested)
-    maxDurationAllowed = loanType === "AUTO_NEUF" ? 84 : 60;
-    maxAmountAllowed = loanType === "AUTO_NEUF" ? 150000 : 100000;
-    
-    // Auto rules based on fiscal power (CV)
-    if (showVehicle && vehiclePower && vehicleValue) {
-      if (vehiclePower <= 4) {
-        maxAmountAllowed = Math.min(maxAmountAllowed, 50000, vehicleValue * 0.8);
-      } else if (vehiclePower <= 8) {
-        maxAmountAllowed = Math.min(maxAmountAllowed, 50000, vehicleValue * 0.6);
-      } else {
-        maxAmountAllowed = Math.min(maxAmountAllowed, 50000, vehicleValue * 0.3);
-      }
-    }
-  } 
-  else {
-    MARGIN = 0.07; // Overdraft / Default
   }
 
   const ANNUAL_RATE = CURRENT_TMM + MARGIN;
@@ -98,12 +67,16 @@ export function LoanDetailPanel({ loanType, onNext, onBack }: Props) {
     if (amount && duration && amount > 0 && duration > 0) {
       const monthlyRate = ANNUAL_RATE / 12;
       const payment =
-        (amount * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -duration));
+        (Number(amount) * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -Number(duration)));
       setMonthlyPayment(payment.toFixed(2));
     } else {
       setMonthlyPayment("0");
     }
   }, [amount, duration, ANNUAL_RATE]);
+
+  if (loading) {
+    return <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

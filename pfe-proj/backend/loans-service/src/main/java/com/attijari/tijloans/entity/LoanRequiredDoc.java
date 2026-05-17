@@ -20,10 +20,6 @@ public class LoanRequiredDoc {
     @Column(name = "doc_name", nullable = false, length = 100)
     private String docName;
 
-    /** True = seeded by the system (cannot be deleted). False = added by admin. */
-    @Column(name = "is_system", nullable = false)
-    private boolean isSystem = false;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -39,8 +35,6 @@ public class LoanRequiredDoc {
     public void setLoanType(String loanType) { this.loanType = loanType; }
     public String getDocName() { return docName; }
     public void setDocName(String docName) { this.docName = docName; }
-    public boolean isSystem() { return isSystem; }
-    public void setSystem(boolean system) { isSystem = system; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }
